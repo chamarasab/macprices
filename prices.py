@@ -17,6 +17,8 @@ USER_AGENT = (
 
 @dataclass
 class ScrapedPrice:
+    product_key: str
+    product_label: str
     source_name: str
     source_url: str
     product_name: str
@@ -26,28 +28,59 @@ class ScrapedPrice:
     summary: str
 
 
-SOURCES = (
-    {
-        "name": "LuxuryX",
-        "url": "https://luxuryx.lk/macbook-air-m5-price-in-sri-lanka",
-        "parser": "parse_luxuryx",
+PRODUCTS = {
+    "macbook_air_m5": {
+        "label": "MacBook Air M5",
+        "eyebrow": "Daily MacBook Air M5 tracker",
+        "title": "Compare Sri Lankan MacBook Air M5 prices",
+        "description": "Refresh once a day to capture the latest M5 16GB 512GB SSD price from LuxuryX, ThunderMac, iDealz Lanka, and Nanotek.",
+        "sources": (
+            {
+                "name": "LuxuryX",
+                "url": "https://luxuryx.lk/macbook-air-m5-price-in-sri-lanka",
+                "parser": "parse_luxuryx",
+            },
+            {
+                "name": "ThunderMac",
+                "url": "https://thundermac.com/product/253",
+                "parser": "parse_thundermac",
+            },
+            {
+                "name": "iDealz Lanka",
+                "url": "https://idealz.lk/product/apple-macbook-air-13-6-inch-m5-16gb-512gb-macos/",
+                "parser": "parse_idealz",
+            },
+            {
+                "name": "Nanotek",
+                "url": "https://www.nanotek.lk/category/apple?type=all&price[]=204000&price[]=799000&attribute[18][]=in%20stock",
+                "parser": "parse_nanotek",
+            },
+        ),
     },
-    {
-        "name": "ThunderMac",
-        "url": "https://thundermac.com/product/253",
-        "parser": "parse_thundermac",
+    "iphone_17": {
+        "label": "iPhone 17",
+        "eyebrow": "Daily iPhone 17 tracker",
+        "title": "Compare Sri Lankan iPhone 17 prices",
+        "description": "Refresh once a day to capture the latest iPhone 17 price from LuxuryX, Greenware, and ThunderMac.",
+        "sources": (
+            {
+                "name": "LuxuryX",
+                "url": "https://luxuryx.lk/apple-iphone-17-price",
+                "parser": "parse_luxuryx_iphone_17",
+            },
+            {
+                "name": "Greenware",
+                "url": "https://www.greenware.lk/mobile-phones/apple/iphone-17",
+                "parser": "parse_greenware_iphone_17",
+            },
+            {
+                "name": "ThunderMac",
+                "url": "https://thundermac.com/iphone/iphone-17",
+                "parser": "parse_thundermac_iphone_17",
+            },
+        ),
     },
-    {
-        "name": "iDealz Lanka",
-        "url": "https://idealz.lk/product/apple-macbook-air-13-6-inch-m5-16gb-512gb-macos/",
-        "parser": "parse_idealz",
-    },
-    {
-        "name": "Nanotek",
-        "url": "https://www.nanotek.lk/category/apple?type=all&price[]=204000&price[]=799000&attribute[18][]=in%20stock",
-        "parser": "parse_nanotek",
-    },
-)
+}
 
 
 def clean_text(html: str) -> str:
@@ -114,6 +147,8 @@ def parse_luxuryx(html: str) -> ScrapedPrice:
     status = "available" if current is not None else "unavailable"
     summary = f"LuxuryX {title} current price {'LKR ' + format(current, ',.2f') if current else 'not found'}"
     return ScrapedPrice(
+        product_key="macbook_air_m5",
+        product_label="MacBook Air M5",
         source_name="LuxuryX",
         source_url="https://luxuryx.lk/macbook-air-m5-price-in-sri-lanka",
         product_name=title,
@@ -153,6 +188,8 @@ def parse_thundermac(html: str) -> ScrapedPrice:
         status = "available"
 
     return ScrapedPrice(
+        product_key="macbook_air_m5",
+        product_label="MacBook Air M5",
         source_name="ThunderMac",
         source_url="https://thundermac.com/product/253",
         product_name=title,
@@ -188,6 +225,8 @@ def parse_idealz(html: str) -> ScrapedPrice:
     status = "available" if current is not None else "unavailable"
     summary = f"iDealz {title} current price {'Rs. ' + format(current, ',.2f') if current else 'not found'}"
     return ScrapedPrice(
+        product_key="macbook_air_m5",
+        product_label="MacBook Air M5",
         source_name="iDealz Lanka",
         source_url="https://idealz.lk/product/apple-macbook-air-13-6-inch-m5-16gb-512gb-macos/",
         product_name=title,
@@ -214,11 +253,116 @@ def parse_nanotek(html: str) -> ScrapedPrice:
     status = "available" if current is not None else "unavailable"
     summary = f"Nanotek {title} current price {'LKR ' + format(current, ',.2f') if current else 'not found'}"
     return ScrapedPrice(
+        product_key="macbook_air_m5",
+        product_label="MacBook Air M5",
         source_name="Nanotek",
         source_url="https://www.nanotek.lk/category/apple?type=all&price[]=204000&price[]=799000&attribute[18][]=in%20stock",
         product_name=title,
         current_price=current,
         original_price=None,
+        status=status,
+        summary=summary,
+    )
+
+
+def parse_luxuryx_iphone_17(html: str) -> ScrapedPrice:
+    text = clean_text(html)
+    title = first_match([r"(iPhone 17)"], text) or "iPhone 17"
+    current = parse_money(
+        first_match(
+            [
+                r"available at\s*LKR\s*([\d,]+(?:\.\d{2})?)",
+                r"Starting from\s*LKR\s*([\d,]+(?:\.\d{2})?)",
+            ],
+            text,
+        )
+    )
+    original = parse_money(
+        first_match(
+            [
+                r"Original Price:\s*LKR\s*([\d,]+(?:\.\d{2})?)",
+                r"Original price.*?LKR\s*([\d,]+(?:\.\d{2})?)",
+            ],
+            text,
+        )
+    )
+    if original is None and current is not None and "* 1.03" in html:
+        original = (current * Decimal("1.03")).quantize(Decimal("1"))
+
+    status = "available" if current is not None else "unavailable"
+    summary = f"LuxuryX {title} current price {'LKR ' + format(current, ',.2f') if current else 'not found'}"
+    return ScrapedPrice(
+        product_key="iphone_17",
+        product_label="iPhone 17",
+        source_name="LuxuryX",
+        source_url="https://luxuryx.lk/apple-iphone-17-price",
+        product_name=title,
+        current_price=current,
+        original_price=original,
+        status=status,
+        summary=summary,
+    )
+
+
+def parse_greenware_iphone_17(html: str) -> ScrapedPrice:
+    text = clean_text(html)
+    title = first_match([r"(Apple iPhone 17)"], text) or "Apple iPhone 17"
+    current = parse_money(
+        first_match(
+            [
+                r"Apple iPhone 17 quantity\s*1\s*aAdd to basket.*?LKR\.\s*([\d,]+(?:\.\d{2})?)\s+COLOUR",
+                r"LKR\.\s*([\d,]+(?:\.\d{2})?)\s+COLOUR\s+SIM",
+                r"Apple iPhone 17\s+Add to wishlist.*?LKR\.\s*([\d,]+(?:\.\d{2})?)",
+            ],
+            text,
+        )
+    )
+    status = "available" if current is not None else "unavailable"
+    summary = f"Greenware {title} current price {'LKR ' + format(current, ',.2f') if current else 'not found'}"
+    return ScrapedPrice(
+        product_key="iphone_17",
+        product_label="iPhone 17",
+        source_name="Greenware",
+        source_url="https://www.greenware.lk/mobile-phones/apple/iphone-17",
+        product_name=title,
+        current_price=current,
+        original_price=None,
+        status=status,
+        summary=summary,
+    )
+
+
+def parse_thundermac_iphone_17(html: str) -> ScrapedPrice:
+    text = clean_text(html)
+    title = first_match([r"(iPhone 17)"], text) or "iPhone 17"
+    current = parse_money(
+        first_match(
+            [
+                r"iPhone 17\s+iPhone 17\s+Special Cash Offer\s+Rs\s*([\d,]+(?:\.\d{2})?)",
+                r"Special Cash Offer\s*Rs\s*([\d,]+(?:\.\d{2})?)",
+            ],
+            text,
+        )
+    )
+    original = parse_money(
+        first_match(
+            [
+                r"Original Price\s*Rs\s*([\d,]+(?:\.\d{2})?)",
+            ],
+            text,
+        )
+    )
+
+    status = "available" if current is not None else "unavailable"
+    summary = f"ThunderMac {title} current price {'LKR ' + format(current, ',.2f') if current else 'not found'}"
+    return ScrapedPrice(
+        product_key="iphone_17",
+        product_label="iPhone 17",
+        source_name="ThunderMac",
+        source_url="https://thundermac.com/iphone/iphone-17",
+        product_name=title,
+        current_price=current,
+        original_price=original,
         status=status,
         summary=summary,
     )
@@ -232,19 +376,22 @@ def scrape_source(source_name: str, source_url: str, parser_name: str) -> Scrape
 
 def scrape_all_sources() -> list[ScrapedPrice]:
     snapshots: list[ScrapedPrice] = []
-    for source in SOURCES:
-        try:
-            snapshots.append(scrape_source(source["name"], source["url"], source["parser"]))
-        except Exception as exc:  # noqa: BLE001
-            snapshots.append(
-                ScrapedPrice(
-                    source_name=source["name"],
-                    source_url=source["url"],
-                    product_name="MacBook Air M5",
-                    current_price=None,
-                    original_price=None,
-                    status="error",
-                    summary=str(exc),
+    for product_key, product in PRODUCTS.items():
+        for source in product["sources"]:
+            try:
+                snapshots.append(scrape_source(source["name"], source["url"], source["parser"]))
+            except Exception as exc:  # noqa: BLE001
+                snapshots.append(
+                    ScrapedPrice(
+                        product_key=product_key,
+                        product_label=product["label"],
+                        source_name=source["name"],
+                        source_url=source["url"],
+                        product_name=product["label"],
+                        current_price=None,
+                        original_price=None,
+                        status="error",
+                        summary=str(exc),
+                    )
                 )
-            )
     return snapshots

@@ -1,6 +1,14 @@
 import unittest
 
-from prices import parse_idealz, parse_luxuryx, parse_nanotek, parse_thundermac
+from prices import (
+    parse_greenware_iphone_17,
+    parse_idealz,
+    parse_luxuryx,
+    parse_luxuryx_iphone_17,
+    parse_nanotek,
+    parse_thundermac,
+    parse_thundermac_iphone_17,
+)
 
 
 class PriceParserTests(unittest.TestCase):
@@ -76,6 +84,49 @@ class PriceParserTests(unittest.TestCase):
         self.assertEqual(result.source_name, "Nanotek")
         self.assertEqual(str(result.current_price), "399000")
         self.assertEqual(result.status, "available")
+
+    def test_parse_luxuryx_iphone_17_price(self) -> None:
+        html = """
+        <html><body>
+        <h1>iPhone 17</h1>
+        <p>The iPhone 17 in Sri Lanka is available at LKR 295,000.00.</p>
+        <p>Original Price: LKR 303,850</p>
+        </body></html>
+        """
+
+        result = parse_luxuryx_iphone_17(html)
+
+        self.assertEqual(result.source_name, "LuxuryX")
+        self.assertEqual(str(result.current_price), "295000.00")
+        self.assertEqual(str(result.original_price), "303850")
+
+    def test_parse_greenware_iphone_17_price(self) -> None:
+        html = """
+        <html><body>
+        <h1>Apple iPhone 17</h1>
+        <p>Add to wishlist Compare Apple iPhone 17</p>
+        <p>LKR. 259,000 COLOUR SIM Apple iPhone Accessories Total price:LKR. 0 Apple iPhone 17 quantity 1 aAdd to basket</p>
+        </body></html>
+        """
+
+        result = parse_greenware_iphone_17(html)
+
+        self.assertEqual(result.source_name, "Greenware")
+        self.assertEqual(str(result.current_price), "259000")
+        self.assertEqual(result.status, "available")
+
+    def test_parse_thundermac_iphone_17_price(self) -> None:
+        html = """
+        <html><body>
+        <p>iPhone 17 iPhone 17 Special Cash Offer Rs 274,900.00 Original Price Rs 283,147.00</p>
+        </body></html>
+        """
+
+        result = parse_thundermac_iphone_17(html)
+
+        self.assertEqual(result.source_name, "ThunderMac")
+        self.assertEqual(str(result.current_price), "274900.00")
+        self.assertEqual(str(result.original_price), "283147.00")
 
 
 if __name__ == "__main__":

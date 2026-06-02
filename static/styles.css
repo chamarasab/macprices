@@ -50,6 +50,31 @@ body::before {
   padding: 32px 0 48px;
 }
 
+.tab-bar {
+  display: inline-flex;
+  gap: 10px;
+  padding: 8px;
+  margin-bottom: 16px;
+  border-radius: 999px;
+  border: 1px solid var(--card-border);
+  background: rgba(17, 24, 39, 0.72);
+  backdrop-filter: blur(18px);
+}
+
+.tab-link {
+  padding: 10px 16px;
+  border-radius: 999px;
+  text-decoration: none;
+  color: var(--muted);
+  font-weight: 700;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.tab-link.is-active {
+  color: #111827;
+  background: linear-gradient(135deg, #fde68a 0%, #f59e0b 45%, #fb923c 100%);
+}
+
 .hero,
 .panel,
 .stat-card,

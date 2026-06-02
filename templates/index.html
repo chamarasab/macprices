@@ -8,13 +8,19 @@
   </head>
   <body>
     <div class="page-shell">
+      <nav class="tab-bar" aria-label="Tracked products">
+        {% for product_key, item in products.items() %}
+          <a class="tab-link{% if product_key == active_product_key %} is-active{% endif %}" href="{{ url_for('index', tab=product_key) }}">{{ item.label }}</a>
+        {% endfor %}
+      </nav>
+
       <header class="hero">
         <div>
-          <p class="eyebrow">Daily MacBook Air M5 tracker</p>
-          <h1>Compare Sri Lankan MacBook Air M5 prices</h1>
-          <p class="lede">Refresh once a day to capture the latest M5 16GB 512GB SSD price from LuxuryX, ThunderMac, and iDealz Lanka.</p>
+          <p class="eyebrow">{{ product.eyebrow }}</p>
+          <h1>{{ product.title }}</h1>
+          <p class="lede">{{ product.description }}</p>
         </div>
-        <form method="post" action="{{ url_for('refresh_prices') }}">
+        <form method="post" action="{{ url_for('refresh_prices', tab=active_product_key) }}">
           <button class="refresh-button" type="submit">Refresh Prices</button>
         </form>
       </header>
@@ -110,6 +116,7 @@
                   <tr>
                     <th>Date</th>
                     <th>Source</th>
+                    <th>Product</th>
                     <th>Price</th>
                     <th>Status</th>
                   </tr>
@@ -119,6 +126,7 @@
                     <tr>
                       <td>{{ row.snapshot_date }}</td>
                       <td>{{ row.source_name }}</td>
+                      <td>{{ row.product_name }}</td>
                       <td>{{ row.current_price|money }}</td>
                       <td><span class="status-pill">{{ row.status|titlecase }}</span></td>
                     </tr>

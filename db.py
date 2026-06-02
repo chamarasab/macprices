@@ -7,6 +7,7 @@ from typing import Iterator
 
 import pymysql
 from pymysql.cursors import DictCursor
+from pymysql.err import OperationalError
 
 from prices import ScrapedPrice
 
@@ -64,12 +65,40 @@ def ensure_schema(connection: pymysql.connections.Connection) -> None:
     """
     with connection.cursor() as cursor:
         cursor.execute(sql)
+        cursor.execute(
+            f"ALTER TABLE {TABLE_NAME} ADD COLUMN IF NOT EXISTS product_key VARCHAR(64) NOT NULL DEFAULT 'macbook_air_m5' AFTER snapshot_date"
+        )
+        cursor.execute(
+            f"ALTER TABLE {TABLE_NAME} ADD COLUMN IF NOT EXISTS product_label VARCHAR(128) NOT NULL DEFAULT 'MacBook Air M5' AFTER product_key"
+        )
+        cursor.execute(
+            f"UPDATE {TABLE_NAME} SET product_key = 'macbook_air_m5', product_label = 'MacBook Air M5' WHERE product_key = '' OR product_key IS NULL"
+        )
+        try:
+            cursor.execute(f"ALTER TABLE {TABLE_NAME} DROP INDEX uniq_snapshot_source")
+        except OperationalError as exc:
+            if exc.args[0] != 1091:
+                raise
+        try:
+            cursor.execute(
+                f"ALTER TABLE {TABLE_NAME} ADD UNIQUE KEY uniq_snapshot_product_source (snapshot_date, product_key, source_name)"
+            )
+        except OperationalError as exc:
+            if exc.args[0] != 1061:
+                raise
+        try:
+            cursor.execute(f"ALTER TABLE {TABLE_NAME} ADD KEY idx_product_key (product_key)")
+        except OperationalError as exc:
+            if exc.args[0] != 1061:
+                raise
 
 
 def upsert_snapshot(connection: pymysql.connections.Connection, snapshot_date: date, price: ScrapedPrice) -> None:
     sql = f"""
     INSERT INTO {TABLE_NAME} (
         snapshot_date,
+        product_key,
+        product_label,
         source_name,
         source_url,
         product_name,
@@ -78,8 +107,9 @@ def upsert_snapshot(connection: pymysql.connections.Connection, snapshot_date: d
         status,
         summary,
         captured_at
-    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
     ON DUPLICATE KEY UPDATE
+        product_label = VALUES(product_label),
         source_url = VALUES(source_url),
         product_name = VALUES(product_name),
         current_price = VALUES(current_price),
@@ -93,6 +123,8 @@ def upsert_snapshot(connection: pymysql.connections.Connection, snapshot_date: d
             sql,
             (
                 snapshot_date,
+                price.product_key,
+                price.product_label,
                 price.source_name,
                 price.source_url,
                 price.product_name,
@@ -111,31 +143,35 @@ def save_snapshots(connection: pymysql.connections.Connection, snapshot_date: da
         upsert_snapshot(connection, snapshot_date, snapshot)
 
 
-def fetch_latest_rows(connection: pymysql.connections.Connection) -> list[dict]:
+def fetch_latest_rows(connection: pymysql.connections.Connection, product_key: str) -> list[dict]:
     sql = f"""
     SELECT p.*
     FROM {TABLE_NAME} p
     JOIN (
-        SELECT source_name, MAX(snapshot_date) AS snapshot_date
+        SELECT product_key, source_name, MAX(snapshot_date) AS snapshot_date
         FROM {TABLE_NAME}
-        GROUP BY source_name
+        WHERE product_key = %s
+        GROUP BY product_key, source_name
     ) latest
-        ON latest.source_name = p.source_name
+        ON latest.product_key = p.product_key
+       AND latest.source_name = p.source_name
        AND latest.snapshot_date = p.snapshot_date
+    WHERE p.product_key = %s
     ORDER BY p.source_name
     """
     with connection.cursor() as cursor:
-        cursor.execute(sql)
+        cursor.execute(sql, (product_key, product_key))
         return list(cursor.fetchall())
 
 
-def fetch_recent_rows(connection: pymysql.connections.Connection, limit: int = 30) -> list[dict]:
+def fetch_recent_rows(connection: pymysql.connections.Connection, product_key: str, limit: int = 30) -> list[dict]:
     sql = f"""
     SELECT *
     FROM {TABLE_NAME}
+    WHERE product_key = %s
     ORDER BY snapshot_date DESC, source_name
     LIMIT %s
     """
     with connection.cursor() as cursor:
-        cursor.execute(sql, (limit,))
+        cursor.execute(sql, (product_key, limit))
         return list(cursor.fetchall())
