@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mac Prices Sri Lanka</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">Daily MacBook Air M5 tracker</p>
+          <h1>Compare Sri Lankan MacBook Air M5 prices</h1>
+          <p class="lede">Refresh once a day to capture the latest M5 16GB 512GB SSD price from LuxuryX, ThunderMac, and iDealz Lanka.</p>
+        </div>
+        <form method="post" action="{{ url_for('refresh_prices') }}">
+          <button class="refresh-button" type="submit">Refresh Prices</button>
+        </form>
+      </header>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <section class="alerts">
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      {% if error %}
+        <section class="alerts">
+          <div class="alert alert-error">{{ error }}</div>
+        </section>
+      {% endif %}
+
+      <section class="stats-grid">
+        <article class="stat-card">
+          <span>Tracked sources</span>
+          <strong>{{ stats.tracked_sources }}</strong>
+        </article>
+        <article class="stat-card">
+          <span>Available prices</span>
+          <strong>{{ stats.available_prices }}</strong>
+        </article>
+        <article class="stat-card">
+          <span>Lowest price</span>
+          <strong>{{ stats.lowest|money }}</strong>
+        </article>
+        <article class="stat-card">
+          <span>Highest price</span>
+          <strong>{{ stats.highest|money }}</strong>
+        </article>
+      </section>
+
+      <section class="content-grid">
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Today's snapshot</p>
+              <h2>{{ stats.today }}</h2>
+            </div>
+          </div>
+
+          {% if rows %}
+            <div class="source-list">
+              {% for row in rows %}
+                <section class="source-card source-{{ row.status }}">
+                  <div class="source-topline">
+                    <div>
+                      <p class="source-name">{{ row.source_name }}</p>
+                      <h3>{{ row.product_name }}</h3>
+                    </div>
+                    <span class="status-pill">{{ row.status|titlecase }}</span>
+                  </div>
+                  <div class="price-row">
+                    <div>
+                      <span class="label">Current price</span>
+                      <strong>{{ row.current_price|money }}</strong>
+                    </div>
+                    <div>
+                      <span class="label">Original price</span>
+                      <strong>{{ row.original_price|money }}</strong>
+                    </div>
+                  </div>
+                  <p class="summary">{{ row.summary }}</p>
+                  <a href="{{ row.source_url }}" target="_blank" rel="noreferrer">Open source page</a>
+                </section>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="empty-state">
+              <p>No prices have been stored yet. Click <strong>Refresh Prices</strong> to pull the first snapshot.</p>
+            </div>
+          {% endif %}
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Recent history</p>
+              <h2>Latest database rows</h2>
+            </div>
+          </div>
+          {% if recent_rows %}
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Source</th>
+                    <th>Price</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for row in recent_rows %}
+                    <tr>
+                      <td>{{ row.snapshot_date }}</td>
+                      <td>{{ row.source_name }}</td>
+                      <td>{{ row.current_price|money }}</td>
+                      <td><span class="status-pill">{{ row.status|titlecase }}</span></td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div class="empty-state">
+              <p>The history will appear here after the first refresh.</p>
+            </div>
+          {% endif %}
+        </article>
+      </section>
+    </div>
+  </body>
+</html>
