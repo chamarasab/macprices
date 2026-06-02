@@ -106,6 +106,11 @@ def parse_luxuryx(html: str) -> ScrapedPrice:
         )
     )
 
+    # LuxuryX renders the original price value in the browser using x-text.
+    # When raw HTML lacks the numeric value, derive it from current price using the same factor.
+    if original is None and current is not None and "* 1.03" in html:
+        original = (current * Decimal("1.03")).quantize(Decimal("1"))
+
     status = "available" if current is not None else "unavailable"
     summary = f"LuxuryX {title} current price {'LKR ' + format(current, ',.2f') if current else 'not found'}"
     return ScrapedPrice(

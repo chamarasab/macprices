@@ -20,6 +20,20 @@ class PriceParserTests(unittest.TestCase):
         self.assertEqual(str(result.original_price), "386250")
         self.assertEqual(result.status, "available")
 
+    def test_parse_luxuryx_original_fallback_from_multiplier(self) -> None:
+        html = """
+        <html><body>
+        <h1>MacBook Air 13 inch M5 Chip</h1>
+        <p>The MacBook Air 13 inch M5 Chip in Sri Lanka is available at LKR 375,000.00.</p>
+        <p>Original Price: LKR <span x-text="parseInt((state.selected_variant?.price || data.pricing.min_price) * 1.03).toLocaleString('en-US')"></span></p>
+        </body></html>
+        """
+
+        result = parse_luxuryx(html)
+
+        self.assertEqual(str(result.current_price), "375000.00")
+        self.assertEqual(str(result.original_price), "386250")
+
     def test_parse_thundermac_unavailable(self) -> None:
         html = """
         <html><body>
